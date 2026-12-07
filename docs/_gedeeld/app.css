@@ -274,3 +274,4 @@ dialog h2 { margin: 0 0 10px; color: var(--navy); font-size: 20px; }
 .pitch{margin-bottom:10px}.pitch>b{display:block;font-size:15px;color:#12395e;margin-bottom:6px}
 .demopunten{margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.45}.demopunten li{margin:0 0 4px}
 .demouitleg{margin:2px 0 6px}
+.brand>div{min-width:0}.product{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topbar .actions{flex-shrink:0}

@@ -42,7 +42,7 @@
       <div class="meta demouitleg">Demo: de volledige gemeentekaart is te openen voor</div>
       <div class="demoknoppen">${namen.map((g) => `<a class="btn outline" href="${encodeURIComponent(g.slug)}/web/index.html">${esc(g.naam)}</a>`).join("")}</div>`;
     $("#demo").hidden = false;
-    if (D.repo) $("#repo").innerHTML = `Code, werkwijze en toets aan echte plannen: <a href="${esc(D.repo)}" target="_blank" rel="noopener">${esc(D.repo.replace("https://", ""))}</a>`;
+    if (D.repo) $("#repo").innerHTML = `Meer over het project en contact: <a href="${esc(D.repo)}" target="_blank" rel="noopener">${esc(D.repo.replace("https://", ""))}</a>`;
   }
   if (D.disclaimer) $("#disclaimer").textContent = D.disclaimer;
 
