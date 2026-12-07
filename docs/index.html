@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locatiezoeker woningbouw – Nederland</title>
+<link rel="stylesheet" href="_gedeeld/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="_gedeeld/app.css?v=1796635618">
+<style>.demo { background: #eaf1f7; border-left: 4px solid #12395e; border-radius: 6px; padding: 12px 14px; margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+  .demoknoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .demoknoppen .btn { text-decoration: none; }
+  .waarom { color: #2f7a4f; } .nlf { padding: 0 0 10px; } .nlf select, .nlf input[type=number] { width: 100%; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#ffffff" fill-opacity=".12"/>
+      <path d="M16 6c-4.4 0-8 3.4-8 7.7 0 5.6 8 12.3 8 12.3s8-6.7 8-12.3C24 9.4 20.4 6 16 6z" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M12.5 14.5 16 11.5l3.5 3v4h-7z" fill="#fff"/></svg>
+    <div>
+      <div class="product">Locatiezoeker woningbouw</div>
+      <div class="context" id="ctx">Nederland</div>
+    </div>
+  </div>
+</header>
+
+<main class="app">
+  <aside id="panel" aria-label="Zijpaneel">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-gem" aria-controls="tab-gem" aria-selected="true">Gemeenten</button>
+      <button role="tab" id="t-top" aria-controls="tab-top" aria-selected="false" tabindex="-1">Beste locaties</button>
+      <button role="tab" id="t-over" aria-controls="tab-over" aria-selected="false" tabindex="-1">Over</button>
+    </div>
+    <section class="pane" id="tab-gem" role="tabpanel" aria-labelledby="t-gem">
+      <div class="demo" id="demo" hidden></div>
+      <div class="intro">
+        <h1>Kansrijke woningbouwlocaties in Nederland</h1>
+        <p>Kies een gemeente op de kaart of zoek hem op. Elke gemeente heeft een eigen kaart met de beste plekken en de onderbouwing.</p>
+        <div class="kpis" id="kpis"></div>
+      </div>
+      <label class="zoek"><span class="sr">Zoek een gemeente</span>
+        <input type="search" id="zoek" placeholder="Zoek een gemeente…" autocomplete="off"></label>
+      <div class="fgrid nlf"><label>Provincie<select class="f-prov"><option value="">Heel Nederland</option></select></label></div>
+      <div id="keuze" hidden aria-live="polite"></div>
+      <ol id="gemlijst" class="cards"></ol>
+    </section>
+    <section class="pane" id="tab-top" role="tabpanel" aria-labelledby="t-top" hidden>
+      <h2>Beste locaties van het land</h2>
+      <p class="hint" id="t-uitleg">Gesorteerd op nationale prioriteit: score, woningvraag en omvang samen.</p>
+      <p class="hint">De score van een locatie is gemaakt om plekken binnen één gemeente te vergelijken. Tussen gemeenten
+        telt ook waar de vraag is en hoeveel woningen er passen; daarom sorteert deze lijst op de nationale prioriteit.</p>
+      <div class="fgrid nlf">
+        <label class="fwide">Sorteer op<select id="t-sort"><option value="prio">Nationale prioriteit</option>
+          <option value="woningen">Aantal woningen</option><option value="groei">Woningvraag (bevolkingsgroei)</option>
+          <option value="score">Score in de eigen gemeente</option></select></label>
+        <label>Min. woningen<input type="number" id="t-minw" min="0" step="10" inputmode="numeric"></label>
+        <label>Provincie<select class="f-prov"><option value="">Heel Nederland</option></select></label>
+        <label>Min. hectare<input type="number" id="t-minha" min="0" step="1" inputmode="decimal"></label>
+        <label class="fcheck fwide"><input type="checkbox" id="t-stabiel"> Alleen stabiele locaties (80 % of meer)</label>
+      </div>
+      <ol id="toplijst" class="cards"></ol>
+      <p class="hint" id="topLeeg" hidden>Geen locaties die aan deze filters voldoen.</p>
+    </section>
+    <section class="pane" id="tab-over" role="tabpanel" aria-labelledby="t-over" hidden>
+      <h2>Wat is dit?</h2>
+      <p>Per gemeente een quickscan van de beste plekken voor nieuwe woningen: alle grond wordt in vakjes van 25 × 25 m
+        beoordeeld op geluid, natuur, water, openbaar vervoer, voorzieningen, aansluiting op een kern, geur, lucht en
+        externe veiligheid, op basis van open overheidsdata (PDOK, RIVM, provincies, OpenStreetMap).</p>
+      <h3>Eerlijk vergelijken tussen gemeenten</h3>
+      <p>De score per locatie vergelijkt plekken binnen één gemeente. Op deze landelijke kaart telt daarom de nationale
+        prioriteit: de score zonder criteria die niet overal even goed gemeten zijn, plus de woningvraag (verwachte
+        bevolkingsgroei 2025–2040 volgens de regionale prognose van CBS en PBL; kleine gemeenten krijgen de groei van
+        hun COROP-regio) en de omvang. Zo wint een rustige krimpregio niet alleen omdat er weinig botst.</p>
+      <p>Wat nog ongelijk is: in Noord-Brabant zijn veehouderij en geur echt gemeten, elders benaderd met agrarische
+        erven uit OpenStreetMap. Geur telt daarom landelijk niet mee, maar de uitsluiting rond veehouderijen is in
+        Brabant nog strenger. Voorzieningen, bushaltes, kassen, buisleidingen en erven komen uit OpenStreetMap, dat niet
+        overal even volledig is. De woningvraag is een bevolkingsprognose, geen woningtekort per regio.</p>
+      <h3>Wat betekent de score?</h3>
+      <p>Een relatieve modelscore van 0 tot 100: hoe gunstig een plek is op de criteria, vergeleken met de andere
+        geschikte grond. Geen rapportcijfer en geen percentage. Een 90 in de ene gemeente is niet hetzelfde als een 90
+        in een andere; vergelijk tussen gemeenten met de nationale prioriteit.</p>
+      <h3>Hoe goed klopt het?</h3>
+      <p>Getoetst aan de woningbouwplannen van Noord-Holland en Utrecht (28 gemeenten, peildatum november 2026):
+        37 % van de toplocaties overlapt met een echt plan, 56 % van de echte uitbreidingsplannen buiten de bebouwde kom
+        valt bij de beste kwart van hun gemeente en 94 % van hun grond sluit het model niet uit. In 9 gemeenten (waaronder
+        Utrecht, Utrechtse Heuvelrug, Beverwijk en Castricum) overlapt geen enkele toplocatie met een plan. Daar ligt
+        90 tot 100 % van de geplande woningen binnen de bestaande stad; over alle plannen samen is dat 86 %.</p>
+      <h3>Wat het niet ziet</h3>
+      <p><b>Bouwen in de stad.</b> Het model zoekt alleen onbebouwde grond. Transformatie van oude bedrijventerreinen,
+        kantoren of laagbouw, waar het grootste deel van de Randstad bouwt, valt erbuiten. Steden lijken daardoor
+        minder kansrijk dan ze zijn.</p>
+      <p><b>Het omgevingsplan.</b> Bestemmingen komen uit Ruimtelijke plannen (van vóór de Omgevingswet). Nieuwe regels
+        in het omgevingsplan zitten er niet in: de landelijke bron (DSO) is alleen met een API-sleutel te gebruiken. De
+        melding 'heeft al een plan' kan dus nieuwe plannen missen.</p>
+      <p class="warn" id="disclaimer">Indicatieve verkenning, geen planologisch besluit.</p>
+      <p class="meta" id="repo"></p>
+      <p class="meta" id="gemaakt"></p>
+    </section>
+  </aside>
+  <div id="mapwrap">
+    <div id="map" role="region" aria-label="Kaart van Nederland"></div>
+    <div id="kaartLaden" class="kaartladen">Kaart van Nederland laden…</div>
+    <div class="legend" id="legend">
+      <h3>Nationale prioriteit (beste locatie)</h3>
+      <div class="ramp"></div><div class="scale"><span>lager</span><span>hoger</span></div>
+      <ul><li><i style="background:#8f99a4"></i>Geen geschikte locatie</li><li><i style="background:repeating-linear-gradient(135deg,#f3f5f7 0 3px,#a9b3bd 3px 4px)"></i>Nog niet berekend</li><li><i class="station" style="border-color:#b0175b"></i>Top-locatie (inzoomen)</li></ul>
+    </div>
+  </div>
+</main>
+<script src="_gedeeld/vendor/maplibre/maplibre-gl.js"></script>
+<script src="landelijk-data.js?v=1796635618"></script>
+<script src="paspoort.js?v=1796635724"></script>
+<script src="landelijk.js?v=1796635618"></script>
+</body>
+</html>

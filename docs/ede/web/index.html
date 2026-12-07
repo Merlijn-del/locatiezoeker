@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locatiezoeker woningbouw</title>
+<link rel="stylesheet" href="../../_gedeeld/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="app.css?v=2026120735724">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#ffffff" fill-opacity=".12"/>
+      <path d="M16 6c-4.4 0-8 3.4-8 7.7 0 5.6 8 12.3 8 12.3s8-6.7 8-12.3C24 9.4 20.4 6 16 6z" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M12.5 14.5 16 11.5l3.5 3v4h-7z" fill="#fff"/></svg>
+    <div>
+      <div class="product">Locatiezoeker woningbouw</div>
+      <div class="context" id="ctx"></div>
+    </div>
+  </div>
+  <nav class="actions" aria-label="Downloads en uitleg">
+    <a class="btn ghost" id="terugNL" href="../../index.html" hidden><span class="ic" aria-hidden="true">←</span><span class="lbl">Nederland</span></a>
+    <a class="btn ghost" href="../kaart.pdf" download><span class="ic" aria-hidden="true">⤓</span><span class="lbl">Kaart (PDF)</span></a>
+    <a class="btn ghost" href="../rapport.html" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">▤</span><span class="lbl">Rapport</span></a>
+    <a class="btn ghost" href="../locaties.csv" download><span class="ic" aria-hidden="true">⤓</span><span class="lbl">Data (Excel)</span></a>
+    <button class="btn light" id="helpBtn" type="button"><span class="ic" aria-hidden="true">?</span><span class="lbl">Uitleg</span></button>
+  </nav>
+</header>
+
+<main class="app">
+  <aside id="panel" aria-label="Zijpaneel">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-locaties" aria-controls="tab-locaties" aria-selected="true">Locaties</button>
+      <button role="tab" id="t-lagen" aria-controls="tab-lagen" aria-selected="false" tabindex="-1">Kaartlagen</button>
+      <button role="tab" id="t-weging" aria-controls="tab-weging" aria-selected="false" tabindex="-1">Weging</button>
+      <button role="tab" id="t-over" aria-controls="tab-over" aria-selected="false" tabindex="-1">Over</button>
+    </div>
+
+    <section class="pane" id="tab-locaties" role="tabpanel" aria-labelledby="t-locaties">
+      <div id="overzicht">
+        <div class="intro">
+          <h1 id="titel"></h1>
+          <p id="introTekst"></p>
+          <div class="kpis" id="kpis"></div>
+        </div>
+        <div class="notice" id="wegingNotice" hidden>
+          <span>Rangorde berekend met je eigen weging.</span>
+          <button type="button" class="link" id="resetNotice">Standaard</button>
+        </div>
+        <div class="aantal">
+          <label for="aantal">Aantal locaties</label>
+          <div class="stepper">
+            <button type="button" id="minder" aria-label="Eén locatie minder">−</button>
+            <input type="number" id="aantal" min="1" inputmode="numeric">
+            <button type="button" id="meer" aria-label="Eén locatie meer">+</button>
+          </div>
+          <span class="meta" id="aantalMax"></span>
+        </div>
+        <details class="filters" id="filters">
+          <summary>Filters <span class="fcount" id="fcount" hidden></span></summary>
+          <div class="fgrid">
+            <label class="fwide">Naam<input type="search" id="f-naam" placeholder="bijv. Lith" autocomplete="off"></label>
+            <label>Min. hectare<input type="number" id="f-minha" min="0" step="1" inputmode="decimal"></label>
+            <label>Max. hectare<input type="number" id="f-maxha" min="0" step="1" inputmode="decimal"></label>
+            <label class="fwide">Minimale score <output id="f-scorev">0</output>
+              <input type="range" id="f-score" min="0" max="100" step="1" value="0"></label>
+            <label class="fwide">Minstens goed op
+              <span class="fpair"><select id="f-crit"><option value="">geen eis</option></select>
+              <select id="f-critmin" aria-label="Minimale score op dit criterium"><option value="50">vanaf 50</option>
+                <option value="70" selected>vanaf 70</option><option value="85">vanaf 85</option></select></span></label>
+            <label class="fcheck fwide"><input type="checkbox" id="f-stabiel"> Alleen stabiele locaties (80 % of meer)</label>
+          </div>
+          <button type="button" class="link" id="f-reset">Filters wissen</button>
+        </details>
+        <div class="plankaart">
+          <label class="btn outline klein" for="planBestand">Eigen plankaart laden</label>
+          <input type="file" id="planBestand" accept=".geojson,.json,application/geo+json" hidden>
+          <span class="meta" id="planUitleg">GeoJSON met plangebieden (RD of WGS84). Locaties die er voor meer dan een derde in liggen, worden verborgen. Of sleep het bestand op de kaart.</span>
+        </div>
+        <div class="notice" id="eigenPlanNotice" hidden>
+          <span id="eigenPlanTekst"></span>
+          <button type="button" class="link" id="eigenPlanWeg">Plankaart verwijderen</button>
+        </div>
+        <div class="notice" id="planNotice" hidden>
+          <span id="planTekst"></span>
+          <button type="button" class="link" id="planHerstel">Toon weer</button>
+        </div>
+        <ol id="lijst" class="cards"></ol>
+        <p class="hint" id="leegFilter" hidden>Geen locaties die aan deze filters voldoen.</p>
+        <details class="afgevallen" id="afgevallen" hidden>
+          <summary>Weggelaten: er is al een plan (<span id="afgN"></span>)</summary>
+          <p class="hint">Hoog scorende plekken waar al gebouwd wordt, een vergunning is of al een woonbestemming ligt.
+            Dat bevestigt de methode; de lijst hierboven toont alleen nieuwe kansen.</p>
+          <ul id="afgLijst" class="afglijst"></ul>
+        </details>
+      </div>
+      <div id="detail" hidden aria-live="polite"></div>
+    </section>
+
+    <section class="pane" id="tab-lagen" role="tabpanel" aria-labelledby="t-lagen" hidden>
+      <h2>Achtergrond</h2>
+      <div class="segmented" id="basis" role="radiogroup" aria-label="Achtergrondkaart">
+        <button type="button" role="radio" data-v="grijs" aria-checked="true">Grijs</button>
+        <button type="button" role="radio" data-v="kleur" aria-checked="false">Kleur</button>
+        <button type="button" role="radio" data-v="luchtfoto" aria-checked="false">Luchtfoto</button>
+      </div>
+      <h2>Kaartlaag</h2>
+      <p class="hint">Kies wat de gekleurde laag toont. Donkergroen is gunstig, geel minder gunstig.</p>
+      <div id="lagen" class="radiolist" role="radiogroup" aria-label="Kaartlaag"></div>
+      <label class="range"><span>Dekking van de laag</span><input type="range" id="dekking" min="0" max="100" value="85"></label>
+      <label class="switch"><input type="checkbox" id="toonLoc" checked><span>Top-locaties tonen</span></label>
+    </section>
+
+    <section class="pane" id="tab-weging" role="tabpanel" aria-labelledby="t-weging" hidden>
+      <h2>Hoe zwaar telt elk criterium?</h2>
+      <p class="hint">Schuif om te zien hoe de rangorde van de gevonden locaties verandert. De vlakken zelf komen uit de
+        analyse met de standaardweging; een nieuwe zoekronde met een eigen weging doe je met het script.</p>
+      <div id="sliders"></div>
+      <button class="btn outline" id="reset" type="button">Standaardweging herstellen</button>
+    </section>
+
+    <section class="pane" id="tab-over" role="tabpanel" aria-labelledby="t-over" hidden>
+      <h2>Wat is dit?</h2>
+      <p>Een quickscan die per stukje grond van <span class="js-cel">25 × 25 m</span> beoordeelt hoe geschikt het is voor nieuwe woningen, op basis
+        van open overheidsdata. Plekken waar woningbouw niet kan (bebouwing, water, natuur, te veel geluid, te dicht bij
+        een stal of risicobedrijf, te ver van een dorp of stad) vallen af. De rest krijgt per criterium een score;
+        <span id="somUitleg">de gewogen som is de totaalscore</span>. Aaneengesloten plekken met de hoogste scores vormen de top-locaties.</p>
+      <p class="warn" id="disclaimer">Indicatieve verkenning, geen planologisch besluit. Controleer een locatie altijd ter plaatse en
+        bij de gemeente.</p>
+      <h2>Criteria</h2>
+      <dl id="criteriaUitleg" class="defs"></dl>
+      <h2>Bronnen</h2>
+      <ul id="bronnen" class="bronnen"></ul>
+      <p class="meta" id="gemaakt"></p>
+    </section>
+  </aside>
+
+  <div id="mapwrap">
+    <div id="map" role="region" aria-label="Kaart"></div>
+    <div class="legend" id="legend" aria-label="Legenda"></div>
+    <button class="mapbtn" id="home" type="button" title="Hele gemeente tonen" aria-label="Hele gemeente tonen">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+  </div>
+</main>
+
+<dialog id="help" aria-labelledby="helpTitel">
+  <form method="dialog">
+    <h2 id="helpTitel">Zo werkt de kaart</h2>
+    <ol class="steps">
+      <li><b>Bekijk de top-locaties.</b> Links staan de beste plekken voor woningbouw, met hun score van 0 tot 100.
+        Klik op een locatie in de lijst of op de kaart voor de onderbouwing; met <b>Rapport van deze locatie</b> krijg je één pagina met alle bronkaarten van alleen die plek.</li>
+      <li><b>Lees de kleuren.</b> Donkergroen is zeer geschikt, geel minder. Wat niet gekleurd is, is uitgesloten; onder
+        <i>Kaartlagen › Uitsluitingen</i> zie je waarom.</li>
+      <li><b>Klik waar je wilt.</b> Klik op een willekeurige plek op de kaart voor de scores op dat punt, de reden als het
+        is uitgesloten, en een puntrapport om af te drukken.</li>
+      <li><b>Bepaal zelf de weging.</b> Onder <i>Weging</i> stel je in hoe zwaar bijvoorbeeld geluid of openbaar vervoer
+        telt. De rangorde past zich direct aan.</li>
+      <li><b>Neem het mee.</b> Rechtsboven download je de drukklare kaart, het rapport en de gegevens.</li>
+    </ol>
+    <p class="meta" id="helpDisclaimer">Indicatieve verkenning op open data, geen planologisch besluit of advies.</p>
+    <p class="meta">‘Stabiel’ zegt in hoeveel procent van <span class="js-runs">2.000</span> gevarieerde wegingen een locatie in de top blijft.</p>
+    <button class="btn primary" value="ok">Aan de slag</button>
+  </form>
+</dialog>
+
+<script src="../../_gedeeld/vendor/maplibre/maplibre-gl.js"></script>
+<script src="data.js?v=2026120735724"></script>
+<script src="punt.js?v=2026120735724" defer></script>
+<script src="paspoort.js?v=2026120735724"></script>
+<script src="app.js?v=2026120735724"></script>
+</body>
+</html>
